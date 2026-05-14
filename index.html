@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Reset Password</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .box {
+      background: #1e293b;
+      padding: 24px;
+      border-radius: 12px;
+      width: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    input {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: white;
+    }
+
+    input.error {
+      border-color: #ef4444;
+    }
+
+    input.ok {
+      border-color: #22c55e;
+    }
+
+    button {
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      background: #3b82f6;
+      color: white;
+      cursor: pointer;
+      opacity: 1;
+      transition: 0.2s;
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .msg {
+      font-size: 12px;
+      min-height: 16px;
+    }
+
+    .error-msg {
+      color: #ef4444;
+    }
+
+    .ok-msg {
+      color: #22c55e;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="box">
+    <h3>Nuova password</h3>
+
+    <input type="password" id="pw1" placeholder="Nuova password" />
+    <input type="password" id="pw2" placeholder="Ripeti password" />
+
+    <div id="message" class="msg"></div>
+
+    <button id="btn" disabled>
+      Aggiorna password
+    </button>
+  </div>
+
+  <script>
+    const supabaseUrl = "https://kkrjgakhauidxcjsmufd.supabase.co";
+    const supabaseKey = "YOUR_ANON_KEY";
+
+    const client = supabase.createClient(supabaseUrl, supabaseKey);
+
+    const pw1 = document.getElementById("pw1");
+    const pw2 = document.getElementById("pw2");
+    const btn = document.getElementById("btn");
+    const msg = document.getElementById("message");
+
+    function validate() {
+      const v1 = pw1.value;
+      const v2 = pw2.value;
+
+      if (!v1 || !v2) {
+        setState("", false);
+        return;
+      }
+
+      if (v1 !== v2) {
+        setState("Le password non coincidono", false);
+        setInputs(false);
+        return;
+      }
+
+      setState("Password valida", true);
+      setInputs(true);
+    }
+
+    function setInputs(ok) {
+      pw1.classList.toggle("ok", ok);
+      pw2.classList.toggle("ok", ok);
+      pw1.classList.toggle("error", !ok);
+      pw2.classList.toggle("error", !ok);
+    }
+
+    function setState(text, enabled) {
+      msg.textContent = text;
+      msg.className = "msg " + (enabled ? "ok-msg" : "error-msg");
+      btn.disabled = !enabled;
+    }
+
+    pw1.addEventListener("input", validate);
+    pw2.addEventListener("input", validate);
+
+    btn.addEventListener("click", updatePassword);
+
+    async function updatePassword() {
+      const password = pw1.value;
+
+      const { error } = await client.auth.updateUser({
+        password
+      });
+
+      if (error) {
+        setState("Errore: " + error.message, false);
+        return;
+      }
+
+      setState("Password aggiornata con successo", true);
+      btn.disabled = true;
+    }
+
+    async function init() {
+      const hash = window.location.hash.substring(1);
+      const params = new URLSearchParams(hash);
+
+      const access_token = params.get("access_token");
+      const refresh_token = params.get("refresh_token");
+
+      if (access_token && refresh_token) {
+        await client.auth.setSession({
+          access_token,
+          refresh_token
+        });
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
